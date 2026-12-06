@@ -1,8 +1,5 @@
 {
   "alertados": {
-    "blog:https://passageirodeprimeira.com/?p=576773": "2026-10-22T15:31:52.156Z",
-    "blog:https://passageirodeprimeira.com/?p=576694": "2026-10-22T15:31:52.156Z",
-    "blog:https://passageirodeprimeira.com/?p=576702": "2026-10-22T15:31:52.156Z",
     "xfer:SMLTransfer:70:2026-10-24T02:59:00.000Z": "2026-10-23T12:45:38.954Z",
     "shop:LMC:10:10:2026-10-26T02:59:00.000Z": "2026-10-23T12:45:38.954Z",
     "shop:PTH:10:10:2026-10-26T02:59:00.000Z": "2026-10-23T12:45:38.954Z",
@@ -253,6 +250,7 @@
     "blog:https://passageirodeprimeira.com/?p=589269": "2026-12-04T18:47:37.583Z",
     "blog:https://passageirodeprimeira.com/?p=589195": "2026-12-04T18:47:37.583Z",
     "blog:https://passageirodeprimeira.com/?p=589014": "2026-12-04T18:47:37.583Z",
-    "blog:https://passageirodeprimeira.com/?p=589124": "2026-12-04T18:47:37.583Z"
+    "blog:https://passageirodeprimeira.com/?p=589124": "2026-12-04T18:47:37.583Z",
+    "blog:https://passageirodeprimeira.com/?p=589136": "2026-12-06T17:41:50.234Z"
   }
 }
