@@ -2,19 +2,19 @@ import { z } from "zod";
 
 /**
  * O site da Livelo é Next.js e serializa o estado da página em
- * `<script id="__NEXT_DATA__">`. Todos os dados de promoção saem daí — sem login e
+ * `<script id="__COMPOSER_DATA__">` (até dez/2026, `__NEXT_DATA__`). Todos os dados de promoção saem daí — sem login e
  * sem browser headless.
  */
-const RE_NEXT_DATA = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
+const RE_NEXT_DATA = /<script id="__(?:NEXT|COMPOSER)_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
 
 export function extrairNextData(html: string): unknown {
   const m = RE_NEXT_DATA.exec(html);
-  if (!m?.[1]) throw new Error("__NEXT_DATA__ não encontrado — a página mudou de estrutura ou veio bloqueada");
+  if (!m?.[1]) throw new Error("dados da página não encontrados — a página mudou de estrutura ou veio bloqueada");
 
   try {
     return JSON.parse(m[1]) as unknown;
   } catch (erro) {
-    throw new Error(`__NEXT_DATA__ não é JSON válido: ${erro instanceof Error ? erro.message : String(erro)}`);
+    throw new Error(`dados da página não são JSON válido: ${erro instanceof Error ? erro.message : String(erro)}`);
   }
 }
 

@@ -4,6 +4,7 @@ import {
   extrairTiers,
   parseSitemapParceiros,
   parsePaginaParceiro,
+  temDadosDeParceiro,
   tierSeAplica,
   type ParceiroTransferencia,
   type PerfilClubes,
@@ -33,6 +34,15 @@ describe("parseSitemapParceiros", () => {
     expect(azul).toMatchObject({ slug: "azul", skuid: "AZLTransfer" });
   });
 
+  it("troca o endereço -old do sitemap pelo da página com a campanha", () => {
+    const lista = parseSitemapParceiros(
+      "<urlset><url><loc>https://www.livelo.com.br/livelo-para-parceiros-old/azul/AZLTransfer</loc></url></urlset>",
+    );
+    expect(lista).toEqual([
+      { slug: "azul", skuid: "AZLTransfer", url: "https://www.livelo.com.br/livelo-para-parceiros/azul/AZLTransfer" },
+    ]);
+  });
+
   it("ignora a página índice, que não tem sku", () => {
     const lista = parseSitemapParceiros(
       "<urlset><url><loc>https://www.livelo.com.br/livelo-para-parceiros</loc></url></urlset>",
@@ -48,7 +58,26 @@ describe("parseSitemapParceiros", () => {
   });
 });
 
+describe("temDadosDeParceiro", () => {
+  it("separa a página de parceiro da página vazia", () => {
+    expect(temDadosDeParceiro(fixture("transfer-smiles-sem-campanha.html"))).toBe(true);
+    expect(temDadosDeParceiro(fixture("transfer-url-orfa.html"))).toBe(false);
+  });
+});
+
 describe("parsePaginaParceiro", () => {
+  it("lê a campanha no bloco __COMPOSER_DATA__, usado pela Livelo desde dez/2026", () => {
+    const html = fixture("transfer-azul-com-campanha.html").replace("__NEXT_DATA__", "__COMPOSER_DATA__");
+    const oferta = parsePaginaParceiro(
+      html,
+      parceiro("Azul Fidelidade", "AZLSkuTransfer"),
+      new Date("2026-09-09T12:00:00-03:00"),
+    );
+
+    expect(html).toContain("__COMPOSER_DATA__");
+    expect(oferta!.tiers.map((t) => t.pct)).toEqual([50, 80, 90, 95, 100, 110, 120]);
+  });
+
   it("extrai todas as faixas da campanha Azul", () => {
     const oferta = parsePaginaParceiro(
       fixture("transfer-azul-com-campanha.html"),

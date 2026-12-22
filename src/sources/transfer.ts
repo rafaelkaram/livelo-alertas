@@ -17,8 +17,13 @@ const BASE = "https://www.livelo.com.br";
  */
 export const URL_SITEMAP = "https://www.livelo.com.br/sitemap/static-sitemap-0.xml";
 
-/** `/livelo-para-parceiros/<slug>/<sku>` — a página índice, sem sku, não entra. */
-const RE_URL_PARCEIRO = /<loc>\s*(https?:\/\/[^<\s]*\/livelo-para-parceiros\/([^/<\s]+)\/([^/<\s]+))\s*<\/loc>/gi;
+/**
+ * `/livelo-para-parceiros/<slug>/<sku>` — a página índice, sem sku, não entra.
+ *
+ * Desde dez/2026 o sitemap lista os parceiros sob `/livelo-para-parceiros-old/`, que
+ * responde 200 sem os dados. A página com a campanha continua no endereço sem `-old`.
+ */
+const RE_URL_PARCEIRO = /<loc>\s*https?:\/\/[^<\s]*\/livelo-para-parceiros(?:-old)?\/([^/<\s]+)\/([^/<\s]+)\s*<\/loc>/gi;
 
 /**
  * Rede de segurança para quando a descoberta falhar: sem isto, uma mudança no sitemap
@@ -74,8 +79,8 @@ export type ParceiroTransferencia = { skuid: string; slug: string; url: string; 
 export function parseSitemapParceiros(xml: string): ParceiroTransferencia[] {
   const porSku = new Map<string, ParceiroTransferencia>();
 
-  for (const [, url, slug, skuid] of xml.matchAll(RE_URL_PARCEIRO)) {
-    porSku.set(skuid!, { skuid: skuid!, slug: slug!, url: url! });
+  for (const [, slug, skuid] of xml.matchAll(RE_URL_PARCEIRO)) {
+    porSku.set(skuid!, { skuid: skuid!, slug: slug!, url: `${BASE}/livelo-para-parceiros/${slug}/${skuid}` });
   }
 
   return [...porSku.values()];
@@ -92,6 +97,10 @@ export async function descobrirParceiros(): Promise<ParceiroTransferencia[]> {
   }
 
   return [...PARCEIROS_FALLBACK];
+}
+
+export function temDadosDeParceiro(html: string): boolean {
+  return colher(extrairNextData(html), PartnerApi).length > 0;
 }
 
 /** Placeholder de template que a Livelo deixa na página quando não há campanha ativa. */
@@ -278,7 +287,8 @@ export async function coletarTransferencias(): Promise<OfertaTransferencia[]> {
   // ativa em curso, então cada página é visitada a cada rodada.
   const resultados = await emSerie(parceiros, 400, async (p) => {
     try {
-      return { oferta: parsePaginaParceiro(await buscarTexto(p.url), p) };
+      const html = await buscarTexto(p.url);
+      return { oferta: parsePaginaParceiro(html, p), vazia: !temDadosDeParceiro(html) };
     } catch (erro) {
       return { erro: erro instanceof Error ? erro : new Error(String(erro)) };
     }
@@ -292,6 +302,14 @@ export async function coletarTransferencias(): Promise<OfertaTransferencia[]> {
     throw new FonteQuebrada(
       "livelo-transferencia",
       new Error(`${falhas.length}/${parceiros.length} páginas falharam: ${falhas[0]!.message}`),
+    );
+  }
+
+  const vazias = resultados.filter((r) => "vazia" in r && r.vazia).length;
+  if (vazias > tolerancia) {
+    throw new FonteQuebrada(
+      "livelo-transferencia",
+      new Error(`${vazias}/${parceiros.length} páginas sem dados de parceiro — o endereço ou a estrutura mudou`),
     );
   }
 

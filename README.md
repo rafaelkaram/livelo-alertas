@@ -18,7 +18,7 @@ Três fontes, a cada 30 minutos, via GitHub Actions:
 | 16 páginas de `livelo-para-parceiros/*` | campanhas de transferência com todas as faixas de bônus | alta — texto das regras |
 | RSS de blogs de milhas | compra de pontos, Clube e bônus segmentado | baixa — sinal para conferir |
 
-O site da Livelo é Next.js e serializa tudo em `<script id="__NEXT_DATA__">`. Não há login,
+O site da Livelo é Next.js e serializa tudo em `<script id="__COMPOSER_DATA__">`. Não há login,
 captcha nem browser headless envolvido — só um `User-Agent` de browser (com o UA padrão do
 Node a Livelo devolve 403).
 
@@ -113,7 +113,7 @@ Ambos são commitados pelo próprio workflow.
 
 ## Quando quebrar
 
-A Livelo pode mudar o `__NEXT_DATA__` a qualquer momento. Os schemas são tolerantes
+A Livelo pode mudar o `__COMPOSER_DATA__` a qualquer momento. Os schemas são tolerantes
 (`zod` com `.loose()`, campos opcionais) e a varredura procura os dados pela **forma** em vez
 de por caminho fixo, então reordenar componentes não quebra nada. Mudança de nome de campo,
 sim.
