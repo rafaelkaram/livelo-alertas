@@ -18,7 +18,10 @@ export const config = {
      * de tempo nunca é assumida, então o alerta erra para menos, nunca para mais.
      */
     clubesParceiros: [
-      { clube: "azul", mesesAssinatura: undefined as number | undefined },
+      // Entre 12 e 35 meses de Clube Azul. Fica no piso da faixa de propósito: se a
+      // Livelo criar um degrau mais fino lá dentro, errar para menos é o comportamento
+      // desejado — o alerta nunca promete um bônus que você não tem.
+      { clube: "azul", mesesAssinatura: 12 as number | undefined },
     ],
   },
 

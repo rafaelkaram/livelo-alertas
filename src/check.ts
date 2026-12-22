@@ -1,5 +1,7 @@
+import { publicarCampanhas } from "./core/campanhas.js";
 import { coletarTudo } from "./coleta.js";
 import { avaliar, selecionar } from "./core/rules.js";
+import { FonteQuebrada } from "./core/types.js";
 import { carregarEstado, jaAlertado, registrarHistorico, salvarEstado } from "./core/state.js";
 import { despachar } from "./notify/despachar.js";
 import { avisarQuebra, formatarOferta } from "./notify/telegram.js";
@@ -33,6 +35,11 @@ erros.push(...(await despachar(novas, estado, `Livelo — ${novas.length} oportu
 
 await salvarEstado(estado);
 await registrarHistorico(avaliadas, agora);
+// Contrato de dado com o passagens-alertas, que lê este arquivo para saber a que bônus
+// de transferência fechar a conta do resgate.
+if (!erros.some((e) => e instanceof FonteQuebrada && e.fonte === "livelo-transferencia")) {
+  await publicarCampanhas(ofertas, agora);
+}
 
 // O aviso de quebra usa o mesmo canal que pode ter falhado: não deixar derrubar a rodada.
 try {
