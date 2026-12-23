@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { despachar } from "../src/notify/despachar.js";
+import { ErroTelegram } from "../src/notify/telegram.js";
 import { chaveDe } from "../src/core/state.js";
 import { avaliar } from "../src/core/rules.js";
 import type { Avaliacao } from "../src/core/types.js";
@@ -66,5 +67,33 @@ describe("despachar", () => {
     const enviar = vi.fn(async () => {});
     await despachar([], { alertados: {} }, "Livelo", AGORA, { credenciais: () => ({}), enviar });
     expect(enviar).not.toHaveBeenCalled();
+  });
+
+  const comNome = (id: string, parceiro: string): Avaliacao => {
+    const a = umAlerta();
+    return { ...a, oferta: { ...a.oferta, id, parceiro } as Avaliacao["oferta"] };
+  };
+
+  it("envia as outras ofertas quando o Telegram recusa uma", async () => {
+    const estado: { alertados: Record<string, string> } = { alertados: {} };
+    const boa = comNome("A", "Boa");
+    const ruim = comNome("B", "Ruim");
+    const outra = comNome("C", "Outra");
+    const enviar = vi.fn(async (texto: string) => {
+      if (texto.includes("Ruim")) throw new ErroTelegram(400, "can't parse entities");
+    });
+
+    const erros = await despachar([boa, ruim, outra], estado, "Livelo", AGORA, { credenciais: () => ({}), enviar });
+
+    expect(erros.map((e) => e.message)).toEqual(["Ruim: Telegram respondeu 400: can't parse entities"]);
+    expect(Object.keys(estado.alertados).sort()).toEqual([chaveDe(boa.oferta), chaveDe(outra.oferta)].sort());
+  });
+
+  it("não tenta uma a uma quando o Telegram está fora do ar", async () => {
+    const enviar = vi.fn(async () => {
+      throw new ErroTelegram(502, "bad gateway");
+    });
+    await despachar([comNome("A", "A"), comNome("B", "B")], { alertados: {} }, "Livelo", AGORA, { credenciais: () => ({}), enviar });
+    expect(enviar).toHaveBeenCalledOnce();
   });
 });

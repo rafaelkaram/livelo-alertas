@@ -11,6 +11,14 @@ describe("parseParceiros", () => {
     expect(parceiros.length).toBeGreaterThan(200);
   });
 
+  it("remove espaço sobrando no link do parceiro", () => {
+    const link = parceiros.find((p) => p.parceiro === "Sam's Club")!.url;
+    expect(html).toContain(link);
+    const comEspaco = parseParceiros(html.replaceAll(`${link}"`, `${link} "`));
+    expect(html.replaceAll(`${link}"`, `${link} "`)).not.toBe(html);
+    expect(comEspaco.find((p) => p.parceiro === "Sam's Club")!.url).toBe(link);
+  });
+
   it("traz paridade base ao lado da promocional", () => {
     const sams = parceiros.find((p) => p.parceiro === "Sam's Club");
     expect(sams).toBeDefined();

@@ -31,7 +31,9 @@ if (dryRun) {
   process.exit(erros.length > 0 ? 1 : 0);
 }
 
-erros.push(...(await despachar(novas, estado, `Livelo — ${novas.length} oportunidade(s)`, agora)));
+const errosDeEnvio = await despachar(novas, estado, `Livelo — ${novas.length} oportunidade(s)`, agora);
+for (const e of errosDeEnvio) console.error(`\n⚠️  envio: ${e.message}`);
+erros.push(...errosDeEnvio);
 
 await salvarEstado(estado);
 await registrarHistorico(avaliadas, agora);

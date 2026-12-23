@@ -4,6 +4,30 @@ const API = "https://api.telegram.org";
 /** O Telegram corta mensagens acima de 4096 caracteres. */
 const LIMITE = 4000;
 
+const TENTATIVAS = 3;
+const ESPERA_MAXIMA_MS = 30_000;
+
+export class ErroTelegram extends Error {
+  constructor(
+    readonly status: number,
+    corpo: string,
+  ) {
+    super(`Telegram respondeu ${status}: ${corpo}`);
+    this.name = "ErroTelegram";
+  }
+}
+
+const dormir = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+function esperaPedida(corpo: string): number | undefined {
+  try {
+    const segundos = (JSON.parse(corpo) as { parameters?: { retry_after?: number } }).parameters?.retry_after;
+    return segundos === undefined ? undefined : segundos * 1000;
+  } catch {
+    return undefined;
+  }
+}
+
 const escapar = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const link = (texto: string, url: string): string => `<a href="${escapar(url)}">${escapar(texto)}</a>`;
@@ -14,24 +38,44 @@ export function credenciais(): { token: string; chatId: string } | null {
   return token && chatId ? { token, chatId } : null;
 }
 
-export async function enviar(texto: string): Promise<void> {
+async function enviarPedaco(cred: { token: string; chatId: string }, texto: string, esperar: typeof dormir): Promise<void> {
+  for (let tentativa = 1; ; tentativa++) {
+    let erro: Error;
+    let espera = 1000 * 2 ** (tentativa - 1);
+
+    try {
+      const res = await fetch(`${API}/bot${cred.token}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: cred.chatId,
+          text: texto,
+          parse_mode: "HTML",
+          link_preview_options: { is_disabled: true },
+        }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) return;
+
+      const corpo = await res.text();
+      erro = new ErroTelegram(res.status, corpo);
+      espera = esperaPedida(corpo) ?? espera;
+    } catch (causa) {
+      erro = causa instanceof Error ? causa : new Error(String(causa));
+    }
+
+    const momentanea = !(erro instanceof ErroTelegram) || erro.status === 429 || erro.status >= 500;
+    if (!momentanea || tentativa >= TENTATIVAS || espera > ESPERA_MAXIMA_MS) throw erro;
+    await esperar(espera);
+  }
+}
+
+export async function enviar(texto: string, esperar = dormir): Promise<void> {
   const cred = credenciais();
   if (!cred) throw new Error("TELEGRAM_BOT_TOKEN e TELEGRAM_CHAT_ID não configurados");
 
   for (const pedaco of fatiar(texto)) {
-    const res = await fetch(`${API}/bot${cred.token}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: cred.chatId,
-        text: pedaco,
-        parse_mode: "HTML",
-        link_preview_options: { is_disabled: true },
-      }),
-      signal: AbortSignal.timeout(20_000),
-    });
-
-    if (!res.ok) throw new Error(`Telegram respondeu ${res.status}: ${await res.text()}`);
+    await enviarPedaco(cred, pedaco, esperar);
   }
 }
 

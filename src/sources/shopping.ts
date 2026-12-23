@@ -49,7 +49,7 @@ export function parseParceiros(html: string, agora = new Date()): OfertaParceiro
       tipo: "parceiro",
       id: p.id,
       parceiro: p.name.trim(),
-      url: p.partnerDetailsPage ?? URL_TODOS_PARCEIROS,
+      url: p.partnerDetailsPage?.trim() || URL_TODOS_PARCEIROS,
       moeda: q.currency,
       base,
       atual: q.parity,

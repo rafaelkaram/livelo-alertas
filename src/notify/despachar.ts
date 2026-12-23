@@ -1,5 +1,5 @@
 import { marcarAlertado } from "../core/state.js";
-import { credenciais as credenciaisPadrao, enviar as enviarPadrao, montarMensagem } from "./telegram.js";
+import { ErroTelegram, credenciais as credenciaisPadrao, enviar as enviarPadrao, montarMensagem } from "./telegram.js";
 import type { Avaliacao } from "../core/types.js";
 
 type Estado = { alertados: Record<string, string> };
@@ -36,9 +36,35 @@ export async function despachar(
   try {
     await deps.enviar(montarMensagem(novas, cabecalho));
   } catch (erro) {
-    return [erro instanceof Error ? erro : new Error(String(erro))];
+    if (!(erro instanceof ErroTelegram) || erro.status !== 400) return [comoErro(erro)];
+    return despacharUmaAUma(novas, estado, cabecalho, agora, deps);
   }
 
   for (const a of novas) marcarAlertado(estado, a.oferta, agora);
   return [];
+}
+
+const comoErro = (erro: unknown): Error => (erro instanceof Error ? erro : new Error(String(erro)));
+
+async function despacharUmaAUma(
+  novas: Avaliacao[],
+  estado: Estado,
+  cabecalho: string,
+  agora: Date,
+  deps: Dependencias,
+): Promise<Error[]> {
+  const erros: Error[] = [];
+
+  for (const a of novas) {
+    try {
+      await deps.enviar(montarMensagem([a], cabecalho));
+      marcarAlertado(estado, a.oferta, agora);
+    } catch (erro) {
+      const nome = a.oferta.tipo === "blog" ? a.oferta.titulo : a.oferta.parceiro;
+      erros.push(new Error(`${nome}: ${comoErro(erro).message}`));
+      if (!(erro instanceof ErroTelegram) || erro.status !== 400) break;
+    }
+  }
+
+  return erros;
 }
