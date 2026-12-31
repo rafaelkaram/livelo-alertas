@@ -1,10 +1,5 @@
 {
   "alertados": {
-    "xfer:AZLTransfer:60-90-95-100-110-120:sem-fim": "2026-11-16T17:18:20.624Z",
-    "blog:https://passageirodeprimeira.com/?p=582368": "2026-11-16T17:18:20.624Z",
-    "blog:https://passageirodeprimeira.com/?p=582275": "2026-11-16T17:18:20.624Z",
-    "blog:https://passageirodeprimeira.com/?p=582286": "2026-11-16T17:18:20.624Z",
-    "blog:https://passageirodeprimeira.com/?p=582259": "2026-11-16T17:18:20.624Z",
     "blog:https://passageirodeprimeira.com/?p=582438": "2026-11-17T00:58:16.069Z",
     "shop:SPR:8:8:2026-11-18T02:59:00.000Z": "2026-11-17T09:00:26.631Z",
     "shop:NCC:7:7:2026-11-19T02:59:00.000Z": "2026-11-17T09:00:26.631Z",
@@ -200,6 +195,7 @@
     "blog:https://passageirodeprimeira.com/?p=595166": "2026-12-29T18:35:13.290Z",
     "xfer:SMLTransfer:80:2026-12-31T02:59:00.000Z": "2026-12-30T07:00:03.208Z",
     "shop:INS:10:10:2027-01-12T02:59:00.000Z": "2026-12-30T07:00:03.208Z",
-    "blog:https://passageirodeprimeira.com/?p=595463": "2026-12-30T21:12:58.583Z"
+    "blog:https://passageirodeprimeira.com/?p=595463": "2026-12-30T21:12:58.583Z",
+    "blog:https://www.melhorescartoes.com.br/?p=144073": "2026-12-31T17:26:29.999Z"
   }
 }
